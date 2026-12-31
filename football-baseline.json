@@ -1,0 +1,271 @@
+{
+  "note": "固定种子、60 tick/秒的最终内核状态哈希；界面提示语不参与哈希",
+  "kernelVersion": "pre-refactor",
+  "tickRate": 60,
+  "runs": [
+    {
+      "label": "ai-full",
+      "seed": 1,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        5,
+        0
+      ],
+      "hash": "f8958d8c-4gq",
+      "stats": {
+        "shots": [
+          16,
+          1
+        ],
+        "passes": [
+          98,
+          78
+        ],
+        "completedPasses": [
+          84,
+          67
+        ],
+        "tackles": [
+          33,
+          22
+        ],
+        "possession": [
+          107.89999999999516,
+          83.0333333333299
+        ]
+      }
+    },
+    {
+      "label": "ai-full",
+      "seed": 42,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        1,
+        0
+      ],
+      "hash": "fe1a5154-4gs",
+      "stats": {
+        "shots": [
+          9,
+          9
+        ],
+        "passes": [
+          83,
+          77
+        ],
+        "completedPasses": [
+          69,
+          66
+        ],
+        "tackles": [
+          26,
+          27
+        ],
+        "possession": [
+          93.7833333333293,
+          84.76666666666314
+        ]
+      }
+    },
+    {
+      "label": "ai-full",
+      "seed": 97,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        3,
+        0
+      ],
+      "hash": "e56fa67e-4d6",
+      "stats": {
+        "shots": [
+          13,
+          2
+        ],
+        "passes": [
+          96,
+          82
+        ],
+        "completedPasses": [
+          80,
+          73
+        ],
+        "tackles": [
+          31,
+          19
+        ],
+        "possession": [
+          102.88333333332878,
+          85.93333333332974
+        ]
+      }
+    },
+    {
+      "label": "ai-full",
+      "seed": 12345,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        3,
+        0
+      ],
+      "hash": "3d74ecda-4eo",
+      "stats": {
+        "shots": [
+          12,
+          7
+        ],
+        "passes": [
+          99,
+          73
+        ],
+        "completedPasses": [
+          85,
+          65
+        ],
+        "tackles": [
+          21,
+          19
+        ],
+        "possession": [
+          105.88333333332861,
+          77.9333333333302
+        ]
+      }
+    },
+    {
+      "label": "ai-full",
+      "seed": 2024,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        2,
+        0
+      ],
+      "hash": "3a66b980-4ig",
+      "stats": {
+        "shots": [
+          10,
+          5
+        ],
+        "passes": [
+          92,
+          80
+        ],
+        "completedPasses": [
+          72,
+          74
+        ],
+        "tackles": [
+          32,
+          25
+        ],
+        "possession": [
+          98.13333333332905,
+          86.51666666666304
+        ]
+      }
+    },
+    {
+      "label": "ai-full",
+      "seed": 31337,
+      "autoPlay": true,
+      "ticks": 21600,
+      "score": [
+        1,
+        0
+      ],
+      "hash": "180bed14-4gv",
+      "stats": {
+        "shots": [
+          9,
+          8
+        ],
+        "passes": [
+          83,
+          84
+        ],
+        "completedPasses": [
+          69,
+          79
+        ],
+        "tackles": [
+          30,
+          23
+        ],
+        "possession": [
+          89.44999999999621,
+          92.78333333332935
+        ]
+      }
+    },
+    {
+      "label": "player-noinput",
+      "seed": 1,
+      "autoPlay": false,
+      "ticks": 21600,
+      "score": [
+        0,
+        0
+      ],
+      "hash": "4aef03a4-48a",
+      "stats": {
+        "shots": [
+          0,
+          1
+        ],
+        "passes": [
+          0,
+          3
+        ],
+        "completedPasses": [
+          0,
+          3
+        ],
+        "tackles": [
+          0,
+          1
+        ],
+        "possession": [
+          354.0000000000067,
+          4.183333333333324
+        ]
+      }
+    },
+    {
+      "label": "player-scripted",
+      "seed": 7,
+      "autoPlay": false,
+      "ticks": 1800,
+      "score": [
+        0,
+        0
+      ],
+      "hash": "7cdaa6ae-481",
+      "stats": {
+        "shots": [
+          0,
+          1
+        ],
+        "passes": [
+          0,
+          3
+        ],
+        "completedPasses": [
+          0,
+          2
+        ],
+        "tackles": [
+          0,
+          1
+        ],
+        "possession": [
+          22.599999999999998,
+          4.933333333333321
+        ]
+      }
+    }
+  ]
+}

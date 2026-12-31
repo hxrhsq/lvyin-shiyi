@@ -1,0 +1,23 @@
+{
+  "id": "late-push-hypothesis",
+  "name": "临场假设",
+  "era": "2013 拜仁参考 对 2014 皇马参考",
+  "teams": ["巴伐利亚雄狮", "马德里王冠"],
+  "background": "只增加一条临场变化：70 分钟后落后时把心态拉到最进攻、传球更直接。",
+  "hypothesis": "70 分钟后全面压上，比保持平衡更容易扳平比分。",
+  "variable": "changes：70 分钟起且比分落后时 mentality=veryAttacking、passing=moreDirect",
+  "baselineTactic": { "$ref": "default" },
+  "variantTactic": {
+    "id": "late-push",
+    "name": "落后压上",
+    "style": "balanced",
+    "team": { "mentality": "balanced", "passing": "mixed", "tempo": "normal", "width": "normal", "defensiveLine": "normal", "pressing": "balanced" },
+    "roles": {},
+    "changes": [
+      { "when": { "fromMinute": 70, "score": "losing" }, "team": { "mentality": "veryAttacking", "passing": "moreDirect" } }
+    ]
+  },
+  "challenge": { "games": 20, "firstSeed": 1, "swap": true, "kickoffAlternate": true },
+  "observe": ["goals", "goalsCounter", "shots", "shotDistance", "zone13", "regains"],
+  "falsifier": "如果 70 分钟后进球没有增加，或反击失球增加得更多，则压上不划算。"
+}

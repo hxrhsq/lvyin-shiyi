@@ -1,0 +1,21 @@
+{
+  "id": "possession-hypothesis",
+  "name": "控球假设",
+  "era": "2013 拜仁参考 对 2014 皇马参考",
+  "teams": ["巴伐利亚雄狮", "马德里王冠"],
+  "background": "虚构经典球队之间的对照实验。两队阵容、球员数值与比赛长度完全一致，只改变一组的战术设置。",
+  "hypothesis": "更慢节奏、更短传球能降低被反击次数。",
+  "variable": "tempo 与 passing（慢节奏 + 短传），其余设置与默认战术相同",
+  "baselineTactic": { "$ref": "default" },
+  "variantTactic": {
+    "id": "possession-slow-short",
+    "name": "慢节奏短传",
+    "style": "balanced",
+    "team": { "tempo": "slow", "passing": "short", "mentality": "balanced", "width": "normal", "defensiveLine": "normal", "pressing": "balanced" },
+    "roles": {},
+    "changes": []
+  },
+  "challenge": { "games": 20, "firstSeed": 1, "swap": true, "kickoffAlternate": true },
+  "observe": ["passRate", "forwardPassShare", "possession", "goalsCounter", "shots", "zone13"],
+  "falsifier": "如果对方的反击进球与射门数没有下降，或我方进入 13 米区域次数明显减少，则假设不成立。"
+}

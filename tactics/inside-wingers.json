@@ -1,0 +1,20 @@
+{
+  "id": "inside-wingers",
+  "name": "只改内切边锋",
+  "formation": null,
+  "style": "balanced",
+  "note": "单变量对照用：除两名边锋内切外，其他设置与默认战术完全相同。",
+  "team": {
+    "mentality": "balanced",
+    "passing": "mixed",
+    "tempo": "normal",
+    "width": "normal",
+    "defensiveLine": "normal",
+    "pressing": "balanced"
+  },
+  "roles": {
+    "RW": "inside_forward",
+    "LW": "inside_forward"
+  },
+  "changes": []
+}

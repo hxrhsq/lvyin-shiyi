@@ -1,0 +1,14 @@
+{
+  "id": "inside-cut-hypothesis",
+  "name": "内切假设",
+  "era": "2013 拜仁参考 对 2014 皇马参考",
+  "teams": ["巴伐利亚雄狮", "马德里王冠"],
+  "background": "只把两名边锋改成内切，其他设置、阵容与比赛长度保持不变。",
+  "hypothesis": "边锋内切能提高中路射门，同时会削弱边路推进。",
+  "variable": "roles.RW 与 roles.LW 改为 inside_forward",
+  "baselineTactic": { "$ref": "default" },
+  "variantTactic": { "$ref": "inside-wingers" },
+  "challenge": { "games": 20, "firstSeed": 1, "swap": true, "kickoffAlternate": true },
+  "observe": ["shots", "goalsCentral", "goalsWide", "shotDistance", "shotQuality", "zone20"],
+  "falsifier": "如果中路进球没有增加，或边路进球与进入 30 米次数同步下降，则内切只是把机会从边路搬到中路。"
+}

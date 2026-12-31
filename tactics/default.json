@@ -1,0 +1,18 @@
+{
+  "id": "default",
+  "name": "默认战术",
+  "formation": null,
+  "style": "balanced",
+  "note": "与内核基准完全等价：不改任何设置时，踢球行为与 football-baseline.json 记录一致。",
+  "team": {
+    "mentality": "balanced",
+    "passing": "mixed",
+    "tempo": "normal",
+    "width": "normal",
+    "defensiveLine": "normal",
+    "pressing": "balanced"
+  },
+  "roles": {},
+  "players": {},
+  "changes": []
+}

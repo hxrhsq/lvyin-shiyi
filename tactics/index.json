@@ -1,0 +1,5 @@
+[
+  { "id": "default", "name": "默认战术", "file": "default.json" },
+  { "id": "inside-wingers", "name": "只改内切边锋", "file": "inside-wingers.json" },
+  { "id": "bavarian-high-press", "name": "巴伐利亚高压", "file": "bavarian-high-press.json" }
+]

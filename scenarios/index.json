@@ -1,0 +1,6 @@
+[
+  { "id": "possession-hypothesis", "name": "控球假设", "file": "possession-hypothesis.json" },
+  { "id": "inside-cut-hypothesis", "name": "内切假设", "file": "inside-cut-hypothesis.json" },
+  { "id": "high-line-hypothesis", "name": "防线假设", "file": "high-line-hypothesis.json" },
+  { "id": "late-push-hypothesis", "name": "临场假设", "file": "late-push-hypothesis.json" }
+]

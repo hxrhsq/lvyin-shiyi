@@ -1,0 +1,21 @@
+{
+  "id": "high-line-hypothesis",
+  "name": "防线假设",
+  "era": "2013 拜仁参考 对 2014 皇马参考",
+  "teams": ["巴伐利亚雄狮", "马德里王冠"],
+  "background": "只把防线整体前移，其余设置保持默认，用来观察收益与代价是否同时出现。",
+  "hypothesis": "提高防线能增加前场夺回球权，同时会付出身后空间被利用的代价。",
+  "variable": "defensiveLine 改为 higher",
+  "baselineTactic": { "$ref": "default" },
+  "variantTactic": {
+    "id": "higher-line",
+    "name": "高位防线",
+    "style": "balanced",
+    "team": { "defensiveLine": "higher", "mentality": "balanced", "passing": "mixed", "tempo": "normal", "width": "normal", "pressing": "balanced" },
+    "roles": {},
+    "changes": []
+  },
+  "challenge": { "games": 20, "firstSeed": 1, "swap": true, "kickoffAlternate": true },
+  "observe": ["highRegains", "regainProgress", "regains", "goalsCounter", "goals", "shots"],
+  "falsifier": "如果前场夺回增加但失球没有上升，说明身后空间代价在本引擎里不成立，需要先检查防守回追规则。"
+}

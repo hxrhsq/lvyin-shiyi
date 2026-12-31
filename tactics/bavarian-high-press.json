@@ -1,0 +1,27 @@
+{
+  "id": "bavarian-high-press",
+  "name": "巴伐利亚高压",
+  "formation": "4-2-3-1",
+  "style": "high_press",
+  "note": "高位逼抢、边锋内切、前腰后插上；70 分钟后落后时更直接。moreDirect 是 passing=direct 的别名，编译结果与 direct 完全相同。",
+  "team": {
+    "mentality": "attacking",
+    "passing": "mixed",
+    "tempo": "fast",
+    "width": "wide",
+    "defensiveLine": "higher",
+    "pressing": "theirHalf"
+  },
+  "roles": {
+    "RW": "inside_forward",
+    "LW": "inside_forward",
+    "AM": "shadow_striker",
+    "DM": "anchor"
+  },
+  "changes": [
+    {
+      "when": { "fromMinute": 70, "score": "losing" },
+      "team": { "mentality": "veryAttacking", "passing": "moreDirect" }
+    }
+  ]
+}
