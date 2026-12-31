@@ -1,0 +1,14 @@
+{
+  "name": "lvyin-shiyi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "绿茵十一 · 11 对 11 足球：Three.js 画面 + 固定步长内核 + 战术实验室 + 回放 + AI 战术助手",
+  "scripts": {
+    "start": "node football-server.mjs",
+    "test": "node --test football-architecture.test.mjs football-sim.test.mjs football-iteration.test.mjs football-practice.test.mjs football-roster.test.mjs",
+    "verify": "node football-baseline.mjs --verify"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}
