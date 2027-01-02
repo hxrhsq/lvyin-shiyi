@@ -48,14 +48,16 @@ test('a key pressed right after the pass leaves still counts when a long ball ar
 });
 
 test('holding a direction to aim the first-time kick does not pull the receiver off the ball', () => {
-  const { runner, controls, m, kicks } = inbound();
+  const { runner, controls, m, kicks } = inbound(), STAY = { x: 0, z: 0, sprint: false }, UP = { x: 0, z: -1 };
   for (let i = 0; i < 8; i++) { controls.tick(RIGHT); runner.tick(controls.movement(RIGHT)); }
-  assert.deepEqual(controls.movement(RIGHT), RIGHT, '没有预输入时方向键仍接管移动');
+  assert.deepEqual(controls.movement(RIGHT), STAY, '出球时就按着的方向不应带跑接球人');
+  assert.deepEqual(controls.movement(UP), UP, '换方向才接管移动');
+  assert.deepEqual(controls.movement(RIGHT), RIGHT);
   controls.press('KeyS', 0, RIGHT);
   assert.deepEqual(controls.movement(RIGHT), { x: 0, z: 0, sprint: false });
   while (!kicks().length && m.tick < 300) { controls.tick(RIGHT); runner.tick(controls.movement(RIGHT)); }
   assert.equal(kicks()[0]?.kind, 'pass');
-  assert.deepEqual(controls.movement(RIGHT), RIGHT);
+  assert.deepEqual(controls.movement(RIGHT), STAY, '下一脚同理');
 });
 
 test('a shot can be charged while the ball is still on its way', () => {

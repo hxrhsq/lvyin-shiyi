@@ -1,7 +1,7 @@
 import { Match } from './football-sim.mjs';
 
-export function createPractice(kind) {
-  const match = new Match({ autoPlay: kind === 'watch' });
+export function createPractice(kind, seed = 12345) {
+  const match = new Match({ autoPlay: kind === 'watch', seed });
   match.practice = kind;
   if (kind === 'watch') return match;
   const striker = match.players[9];
@@ -19,6 +19,17 @@ export function createPractice(kind) {
     Object.assign(match.players[7], { x: 22, z: 16, homeX: 22, homeZ: 16 });
     Object.assign(match.players[8], { x: 23, z: -16, homeX: 23, homeZ: -16 });
     Object.assign(match.players[10], { x: 20, z: 0, homeX: 20, homeZ: 0 });
+  }
+  if (kind === 'cross') {
+    // Winger on the right touchline, three runners arriving, two centre backs and the keeper defending.
+    const place = (id, x, z) => Object.assign(match.players[id], { x, z, homeX: x, homeZ: z });
+    place(9, 32, 2); place(10, 29, -3); place(8, 32, -14); place(13, 42, 4); place(14, 42, -4);
+    const winger = match.players[7];
+    Object.assign(winger, { x: 33, z: 25, homeX: 33, homeZ: 25, dx: 1, dz: 0 });
+    Object.assign(match.ball, { x: winger.x + .85, z: winger.z, owner: winger.id, lock: .6 });
+    match.selected = winger.id;
+    match.say('传中练习 · A 传中，球到时按 D 头球');
+    return match;
   }
   Object.assign(match.ball, { x: striker.x + .85, z: striker.z, owner: striker.id, lock: .6 });
   match.selected = striker.id;

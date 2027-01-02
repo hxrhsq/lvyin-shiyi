@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, advanceBall, groundSpeed } from './football-sim.mjs';
+import { createRunner, replayExact } from './football-runner.mjs';
+import { createControls } from './football-controls.mjs';
+import { createPractice } from './football-practice.mjs';
 
 const speed = (b) => Math.hypot(b.vx, b.vz);
 // Passer at x=-10, team-mate 25 m ahead, everybody else parked in a corner.
@@ -47,6 +50,51 @@ test('a through ball is played into space rather than to a defender in the way',
   assert.ok(Math.hypot(t.x - mate.x, t.z - mate.z) < Math.hypot(t.x - defender.x, t.z - defender.z));
   for (let i = 0; i < 300 && m.ball.owner === null && !m.restart; i++) m.step({});
   assert.equal(m.ball.owner, mate.id);
+});
+
+test('keeping the direction key down after playing the ball does not drag the receiver away', () => {
+  for (const [code, hold] of [['KeyS', 2], ['KeyW', 2], ['KeyA', 6], ['KeyA', 40]]) {
+    const { m, mate } = lane(), runner = createRunner({ match: m }), controls = createControls(runner), right = { x: 1, z: 0 };
+    const step = () => { controls.tick(right); runner.tick(controls.movement(right)); };
+    controls.press(code, 0, right); for (let i = 0; i < hold; i++) step(); controls.release(code, hold * 1000 / 60, right);
+    for (let i = 0; i < 400 && m.ball.owner === null && !m.restart; i++) step();
+    assert.equal(m.ball.owner, mate.id, `${code} ${hold}`);
+  }
+});
+
+// Cross from the drill with A held for `hold` ticks, then D tapped while the ball is in the air.
+function cross(hold, finish = true, seed = 12345) {
+  const match = createPractice('cross'); match.seed = seed;
+  const runner = createRunner({ match, recordInputs: true }), controls = createControls(runner), m = runner.match, aim = { x: 1, z: -1 };
+  const now = () => m.tick * 1000 / 60, step = () => { controls.tick(aim, now()); runner.tick(controls.movement(aim)); };
+  controls.press('KeyA', now(), aim); for (let i = 0; i < hold; i++) step(); controls.release('KeyA', now(), aim);
+  const target = { ...m.passTarget };
+  for (let i = 0; i < 150 && !m.restart; i++) { if (finish && i === 20) controls.press('KeyD', now(), aim); if (finish && i === 26) controls.release('KeyD', now(), aim); step(); if (m.ball.owner !== null) break; }
+  return { runner, m, target };
+}
+
+test('A from the wing crosses into the box; charge chooses near post, centre or far post', () => {
+  const [near, centre, far] = [5, 30, 52].map(h => cross(h, false).target);
+  for (const t of [near, centre, far]) { assert.equal(t.cross, true); assert.ok(t.x > 36 && Math.abs(t.z) < 12, `${t.x},${t.z}`); }
+  assert.ok(near.z > centre.z && centre.z > far.z, `${near.z} / ${centre.z} / ${far.z}`);
+});
+
+test('D during a cross produces a first-time header, and the whole move recomputes exactly', () => {
+  let headers = 0, cleared = 0;
+  for (const hold of [5, 30, 52]) for (const seed of [1, 7919, 15838, 23757, 31676]) {
+    const { runner, m } = cross(hold, true, seed);
+    if (m.events.some(e => e.type === 'shot' && e.header)) headers++;
+    if (m.events.some(e => e.kind === 'header')) cleared++;
+    const { ticks } = runner.result();
+    assert.equal(replayExact(JSON.parse(JSON.stringify(runner.record)), { ticks }).matches, true);
+  }
+  assert.ok(headers >= 5 && cleared >= 1, `15 次传中：${headers} 次头球，${cleared} 次被解围`);
+});
+
+test('a marker close to a high ball can win it in the air', () => {
+  const attempt = (luck) => { const { m, mate } = lane(); Object.assign(m.players[13], { x: mate.x + .8, z: mate.z, think: 999 }); Object.assign(m.ball, { owner: null, x: mate.x, z: mate.z, y: 1.9, vx: 4, vy: -1, vz: 0, lock: 0 }); m.selected = mate.id; m.random = () => luck; m.action('shot', .5, { x: 1, z: 0 }); return m.events.at(-1); };
+  assert.equal(attempt(.99).kind, 'header'); assert.equal(attempt(.99).team, 1);
+  assert.equal(attempt(0).header, true);
 });
 
 test('a tapped lob travels clearly faster than a sprinting player', () => {

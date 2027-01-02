@@ -1,6 +1,6 @@
 {
   "note": "固定种子、60 tick/秒的最终内核状态哈希；界面提示语不参与哈希",
-  "kernelVersion": "1.4.0",
+  "kernelVersion": "1.5.0",
   "tickRate": 60,
   "runs": [
     {
@@ -243,7 +243,7 @@
         0,
         1
       ],
-      "hash": "90100eb2-4j0",
+      "hash": "d8b8c7e3-4iw",
       "stats": {
         "shots": [
           0,
