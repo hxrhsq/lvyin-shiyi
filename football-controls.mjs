@@ -4,9 +4,9 @@
 import { clamp } from './football-sim.mjs';
 
 export const KICK_BUFFER_TICKS = 45; // a kick pressed next to a loose ball waits 0.75 s; one pressed during a pass waits until the pass arrives or is lost
-// A tackle pressed slightly too early waits 0.1 s for the range. Longer windows turn D into an automatic tackle:
-// pressed 1 m early, 6 ticks win 62% of duels, 18 ticks 82%, against 90% for perfect timing.
-export const TACKLE_BUFFER_TICKS = 6;
+// A tackle pressed slightly too early waits about 0.03 s for the range. Keep this short: it decides how hard defending is.
+// Scripted defender pressing 0.4 m early on average, 8 matches: 0 ticks concede 14, 2 ticks 11, 6 ticks 0.
+export const TACKLE_BUFFER_TICKS = 2;
 export const FULL_CHARGE_MS = 900;
 const LOOSE_BALL_RANGE = 6;
 const KICKS = { KeyS: 'pass', KeyW: 'through' };
