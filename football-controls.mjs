@@ -7,6 +7,9 @@ export const KICK_BUFFER_TICKS = 45; // a kick pressed next to a loose ball wait
 // A tackle pressed slightly too early waits about 0.03 s for the range. Keep this short: it decides how hard defending is.
 // Scripted defender pressing 0.4 m early on average, 8 matches: 0 ticks concede 14, 2 ticks 11, 6 ticks 0.
 export const TACKLE_BUFFER_TICKS = 2;
+// D is both tackle and shot. A short press this soon after winning the ball was meant as a tackle and is ignored;
+// holding D past the window still charges a shot, counted from the moment it was pressed.
+export const WON_BALL_TICKS = 21;
 export const FULL_CHARGE_MS = 900;
 const LOOSE_BALL_RANGE = 6;
 const KICKS = { KeyS: 'pass', KeyW: 'through' };
@@ -17,6 +20,15 @@ export const chargePower = (charge, now) => clamp((now - charge.at) / FULL_CHARG
 export function createControls(runner, { tackleBuffer = TACKLE_BUFFER_TICKS } = {}) {
   const m = runner.match;
   let charge = null, queued = null, notices = [];
+  let lastTeam = m.players[m.ball.owner]?.team ?? null, wonAt = -Infinity;
+  const follow = () => {
+    const team = m.players[m.ball.owner]?.team;
+    if (team === undefined) return;
+    if (team === 0 && lastTeam === 1) wonAt = m.tick;
+    lastTeam = team;
+  };
+  // The ball was red a moment ago, or is loose after a red touch.
+  const contested = () => m.tick < wonAt + WON_BALL_TICKS || (m.ball.owner === null && lastTeam === 1);
 
   const owns = (id) => m.ball.owner === id;
   // The selected player is about to get the ball: the target of a team-mate's pass, or close to a loose ball.
@@ -39,6 +51,7 @@ export function createControls(runner, { tackleBuffer = TACKLE_BUFFER_TICKS } = 
 
   return {
     press(code, now, aim) {
+      follow();
       const player = m.selected;
       if (code === 'KeyQ') { queued = null; charge = null; runner.switchPlayer(); }
       else if (KICKS[code]) kick(KICKS[code], .4, aim);
@@ -50,12 +63,15 @@ export function createControls(runner, { tackleBuffer = TACKLE_BUFFER_TICKS } = 
     },
     release(code, now, aim) {
       if (charge?.code !== code) return;
+      follow();
+      if (charge.type === 'shot' && contested()) { charge = null; return; }
       const { type, player } = charge, power = chargePower(charge, now);
       charge = null;
       if (player === m.selected) kick(type, power, aim);
     },
     // Call once before every kernel step, with the direction held right now.
     tick(aim = {}) {
+      follow();
       if (charge && !(charge.player === m.selected && (owns(charge.player) || expecting(charge.player)))) charge = null;
       if (!queued) return;
       if (queued.player !== m.selected) { queued = null; return; }

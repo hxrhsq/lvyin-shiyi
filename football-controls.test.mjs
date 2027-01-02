@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRunner, replayExact } from './football-runner.mjs';
-import { createControls, KICK_BUFFER_TICKS, TACKLE_BUFFER_TICKS } from './football-controls.mjs';
+import { createControls, KICK_BUFFER_TICKS, TACKLE_BUFFER_TICKS, WON_BALL_TICKS } from './football-controls.mjs';
 import { createPractice } from './football-practice.mjs';
 
 const RIGHT = { x: 1, z: 0 };
@@ -113,6 +113,45 @@ test('a tackle that stays out of range still costs recovery time', () => {
   assert.equal(m.ball.owner, carrier.id);
   assert.ok(me.think > 0);
   assert.deepEqual(controls.takeNotices().map(n => n.type), ['tackle-missed']);
+});
+
+test('the controlled player only wins the ball by pressing D; team-mates still steal on contact', () => {
+  const touch = (selected) => {
+    const { runner, m, me, carrier } = duel(.9);
+    m.ball.lock = 0; if (!selected) m.selected = 3;
+    for (let i = 0; i < 20; i++) { Object.assign(carrier, { x: 0, z: 0, think: 10 }); Object.assign(me, { x: -.9, z: 0, think: 0 }); runner.tick({}); }
+    return m.players[m.ball.owner]?.team;
+  };
+  assert.equal(touch(true), 1);
+  assert.equal(touch(false), 0);
+});
+
+test('D tapped again right after winning the ball does not shoot, holding it does', () => {
+  const won = () => { const d = duel(1.5); d.controls.press('KeyD', 0, RIGHT); d.controls.release('KeyD', 80, RIGHT); assert.equal(d.m.ball.owner, d.me.id); return d; };
+  const tap = won();
+  tap.controls.press('KeyD', 100, RIGHT);
+  for (let i = 0; i < 6; i++) { tap.controls.tick(RIGHT); tap.runner.tick(RIGHT); }
+  tap.controls.release('KeyD', 200, RIGHT);
+  assert.equal(tap.m.stats.shots[0], 0); assert.equal(tap.m.ball.owner, tap.me.id);
+  const hold = won();
+  hold.controls.press('KeyD', 100, RIGHT);
+  for (let i = 0; i < WON_BALL_TICKS + 3; i++) { hold.controls.tick(RIGHT); hold.runner.tick(RIGHT); }
+  hold.controls.release('KeyD', 550, RIGHT);
+  assert.equal(hold.m.stats.shots[0], 1);
+});
+
+test('shot power changes what the ball does: taps are slow and low, a full charge from distance goes over', () => {
+  const shoot = (power) => {
+    const m = createPractice('shoot'), runner = createRunner({ match: m }), p = m.players[9];
+    p.x = 30; p.z = 0; runner.action('shot', power, RIGHT);
+    const speed = Math.hypot(m.ball.vx, m.ball.vz); m.players[11].x = -40;
+    let height = null; for (let i = 0; i < 200 && height === null; i++) { runner.tick({}); if (m.ball.x > 52) height = m.ball.y; }
+    return { speed, height };
+  };
+  const tap = shoot(.15), driven = shoot(.8), full = shoot(1);
+  assert.ok(driven.speed > tap.speed * 1.6, `${tap.speed} / ${driven.speed}`);
+  assert.ok(driven.height < 2.44 && driven.height > .5);
+  assert.ok(full.height > 2.44);
 });
 
 test('Q prefers a defender between the ball and the goal over a closer beaten one, and matches the preview', () => {
