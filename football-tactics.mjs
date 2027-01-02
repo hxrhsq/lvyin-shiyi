@@ -289,7 +289,8 @@ export function validateTactic(input) {
     name: input.name.trim(),
     formation: input.formation ?? null,
     style: input.style ?? 'balanced',
-    team: { ...BASE_TACTIC.team, ...normalizeTeam(input.team ?? {}) },
+    // Only what the author wrote. Filling in defaults here would silently override the style preset.
+    team: normalizeTeam(input.team ?? {}),
     roles: { ...(input.roles ?? {}) },
     players: { ...(input.players ?? {}) },
     changes: (input.changes ?? []).map(c => ({ when: { ...c.when }, team: normalizeTeam(c.team ?? {}), roles: c.roles ?? {}, players: c.players ?? {}, note: c.note ?? '' })),
@@ -297,6 +298,9 @@ export function validateTactic(input) {
   };
   return { ok: true, errors: [], value };
 }
+
+// Team levels a style stands for before the author's own settings are applied.
+const styleTeam = (style) => ({ ...BASE_TACTIC.team, ...STYLES[style].team });
 
 const teamNumbers = (settings) => {
   const numbers = {};
@@ -320,7 +324,7 @@ export function compileTactic(input, lineup = null) {
   const { ok, errors, value } = validateTactic(input);
   if (!ok) { const error = new Error('战术校验失败：' + errors.join('；')); error.errors = errors; throw error; }
   const cards = lineup?.players ?? [];
-  const baseTeam = { ...BASE_TACTIC.team, ...STYLES[value.style].team, ...value.team };
+  const baseTeam = { ...styleTeam(value.style), ...value.team };
   const build = (teamSettings, roles, players, changes) => {
     const teamAI = { ...BASE_AI, ...teamNumbers(teamSettings) };
     const playerAI = cards.map((card, index) => {
@@ -341,7 +345,7 @@ export function compileTactic(input, lineup = null) {
     formation: value.formation,
     style: value.style,
     source: value,
-    team: value.team,
+    team: baseTeam,
     roles: value.roles,
     changes: value.changes,
     teamAI: initial.teamAI,
@@ -349,13 +353,15 @@ export function compileTactic(input, lineup = null) {
     // In-match changes are re-evaluated only when the minute or the score state changes.
     resolve({ minute = 0, goalDifference = 0 } = {}) {
       let teamSettings = baseTeam, roles = value.roles, players = value.players;
-      for (const change of value.changes) {
+      const active = [];
+      for (const [index, change] of value.changes.entries()) {
         if (!changeMatches(change, { minute, goalDifference })) continue;
+        active.push(index);
         teamSettings = { ...teamSettings, ...change.team };
         roles = { ...roles, ...change.roles };
         players = { ...players, ...change.players };
       }
-      return build(teamSettings, roles, players, []);
+      return { ...build(teamSettings, roles, players, []), active };
     },
   };
 }
@@ -369,7 +375,7 @@ export function describeTactic(input) {
   const parts = [];
   if (value.style !== 'balanced') parts.push(`风格：${STYLES[value.style].label}`);
   for (const [key, level] of Object.entries(value.team)) {
-    if (BASE_TACTIC.team[key] !== level) parts.push(`${TEAM_SETTINGS[key].label}：${level}`);
+    if (styleTeam(value.style)[key] !== level) parts.push(`${TEAM_SETTINGS[key].label}：${level}`);
   }
   for (const [position, role] of Object.entries(value.roles)) parts.push(`${position}：${ROLES[role].label}`);
   for (const [number, overrides] of Object.entries(value.players)) parts.push(`#${number} 覆盖 ${Object.keys(overrides).join('/')}`);

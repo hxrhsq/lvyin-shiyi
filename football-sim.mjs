@@ -1,22 +1,23 @@
 import {teams,ability,runSpeed,tackleRange} from './football-roster.mjs';
 import {compileTactic,DEFAULT_TACTIC} from './football-tactics.mjs';
-import {createEvent,positionOf,createMetadata,finalizeMetadata,goalMouthAngle,RESTART_KINDS} from './football-events.mjs';
+import {createEvent,positionOf,createMetadata,finalizeMetadata,goalMouthAngle,clockMinute,RESTART_KINDS} from './football-events.mjs';
 
 // Fixed simulation step. Every caller (browser, headless, batch lab) advances the kernel through whole ticks.
 export const TICK_RATE=60;
 export const DT=1/TICK_RATE;
-export const KERNEL_VERSION='1.0.0';
+export const KERNEL_VERSION='1.1.0';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const r3=v=>Number(v.toFixed(3));
 const SHOT_EXPIRY_TICKS=300;
 const REBOUND_WINDOW_TICKS=240;
+const STATE_KEYS=['players','ball','score','time','tick','done','selected','selectionLock','passTarget','lastTeam','message','messageTime','restart','cooldown','seed','stats','events','eventSeq','livePass','liveShot','reboundWindow','possTeam','lostTick','activeChanges','practice'];
 
 export class Match{
  constructor({autoPlay=false,seed=12345,kickoffTeam=0,lineups=teams,tactics=null,mode=null}={}){
   this.autoPlay=autoPlay;this.mode=mode??(autoPlay?'ai':'player');this.lineups=lineups;this.kickoffTeam=kickoffTeam;
   this.tactics=[0,1].map(t=>compileTactic(tactics?.[t]??DEFAULT_TACTIC,lineups[t]));
-  this.teamAI=this.tactics.map(t=>t.teamAI);this.playerAI=this.tactics.map(t=>t.playerAI);this.tacticsState=['',''];
+  this.teamAI=this.tactics.map(t=>t.teamAI);this.playerAI=this.tactics.map(t=>t.playerAI);this.tacticsState=['',''];this.activeChanges=[[],[]];
   this.players=[];this.score=[0,0];this.time=0;this.tick=0;this.done=false;this.selected=9;this.selectionLock=0;this.passTarget=null;this.lastTeam=0;this.message='蓝队向右进攻 →';this.messageTime=3;this.restart=null;this.cooldown=0;this.seed=seed;
   this.stats={shots:[0,0],passes:[0,0],completedPasses:[0,0],tackles:[0,0],possession:[0,0]};
   // Structured record. Events never consume randomness and never change kernel state.
@@ -34,8 +35,12 @@ export class Match{
  // Every other delay (tackle settle, keeper, restart) stays fixed so tempo cannot turn into a reaction-speed advantage.
  think(p,seconds,carrier=false){p.think=seconds*(carrier?this.teamAI[p.team].thinkScale:1);}
  resolveShot(outcome){const s=this.liveShot;if(!s)return null;this.liveShot=null;return this.emit('shot_result',{team:s.team,actor:s.actor,shotId:s.eventId,outcome,position:positionOf(this.ball)});}
- // In-match changes only apply when the minute or the score state changes.
- refreshTactics(){const minute=Math.floor(this.time/60);for(let team=0;team<2;team++){const goalDifference=this.score[team]-this.score[1-team],key=minute+':'+goalDifference;if(key===this.tacticsState[team])continue;this.tacticsState[team]=key;const resolved=this.tactics[team].resolve({minute,goalDifference});this.teamAI[team]=resolved.teamAI;this.playerAI[team]=resolved.playerAI;}}
+ // In-match changes only apply when the scoreboard minute or the score state changes.
+ refreshTactics(){const minute=clockMinute(this.tick,TICK_RATE);for(let team=0;team<2;team++){const goalDifference=this.score[team]-this.score[1-team],key=minute+':'+goalDifference;if(key===this.tacticsState[team])continue;this.tacticsState[team]=key;const resolved=this.tactics[team].resolve({minute,goalDifference});this.teamAI[team]=resolved.teamAI;this.playerAI[team]=resolved.playerAI;if(resolved.active.join()!==this.activeChanges[team].join()){this.activeChanges[team]=resolved.active;this.emit('tactic_change',{team,active:[...resolved.active],score:[...this.score]});}}}
+ // Full mutable state, so a match that did not start from a plain kickoff (drills, set scenarios) can be recomputed.
+ // Compiled tactic numbers are left out: refreshTactics rebuilds them from the tick and the score.
+ captureState(){return structuredClone(Object.fromEntries(STATE_KEYS.map(key=>[key,this[key]])));}
+ restoreState(state){Object.assign(this,structuredClone(state));this.tacticsState=['',''];}
  kickoff(team){this.passTarget=null;this.selectionLock=0;for(const p of this.players){p.x=p.homeX;p.z=p.homeZ;this.think(p,.8);p.handState='ready';p.handTime=0;}const p=this.players[team*11+9];p.x=team?1:-1;p.z=0;this.ball={x:0,z:0,y:.23,vx:0,vz:0,vy:0,owner:p.id,lock:.4};this.lastTeam=team;this.selected=team===0?p.id:this.nearest(0).id;if(this.tick>0)this.emit('restart',{team,actor:p.id,restart:'kickoff',position:positionOf(this.ball)});}
  nearest(team,exclude=-1){let best=null,bestDistance=Infinity;for(const p of this.players){if(p.team!==team||p.id===exclude||p.keeper)continue;const d=dist(p,this.ball);if(d<bestDistance){best=p;bestDistance=d;}}return best;}
  protectedBall(){return this.ball.owner!==null&&(this.ball.mode==='hands'||this.ball.mode==='goalKick');}
