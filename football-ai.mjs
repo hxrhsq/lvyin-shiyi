@@ -1,7 +1,7 @@
 // AI stays outside the match loop. This module only (1) turns a sentence into a validated tactic document and
 // (2) reads real events and statistics into a three-layer report. Nothing here is ever executed as code.
 import { TEAM_SETTINGS, STYLES, ROLES, POSITIONS, LEVEL_ALIASES, validateTactic, describeTactic, DEFAULT_TACTIC } from './football-tactics.mjs';
-import { passChainForShot, opportunityQuality } from './football-events.mjs';
+import { passChainForShot, opportunityQuality, clockMinute, matchClock, tacticPeriods } from './football-events.mjs';
 
 const levelsOf = (key) => Object.keys(TEAM_SETTINGS[key].levels).join(' / ');
 const aliasesOf = (key) => (LEVEL_ALIASES[key] ? `（可用别名：${Object.keys(LEVEL_ALIASES[key]).join(' / ')}）` : '');
@@ -12,6 +12,7 @@ export function tacticSchemaPrompt() {
     '你只能输出一个 JSON 对象，不要输出解释、注释或代码。',
     '字段：id（小写字母数字连字符）、name（中文名）、formation（字符串或 null）、style、team、roles、players、changes、note。',
     `style 可选：${Object.keys(STYLES).join(' / ')}`,
+    'style 自带一组 team 档位；team 里写出的键会覆盖 style，所以选了 style 之后只写要偏离它的键。',
     `team 只允许六个键：${Object.keys(TEAM_SETTINGS).map(k => `${k}（${TEAM_SETTINGS[k].label}：${levelsOf(k)}${aliasesOf(k)}）`).join('；')}`,
     `roles 的键只能是位置 ${POSITIONS.join(' / ')}，值只能是 ${Object.keys(ROLES).map(r => `${r}（${ROLES[r].label}）`).join(' / ')}`,
     'players 的键是球衣号码，值只能是对基础数值的有限数值覆盖；除非用户明确要求，不要使用 players。',
@@ -70,7 +71,7 @@ export async function requestTactic(text, { fetchImpl, endpoint, headers = {}, m
   return { ok: false, tactic: null, attempts, errors };
 }
 
-const minuteOf = (tick, tickRate) => Math.floor(tick / tickRate / 60) + 1;
+const minuteOf = (tick, tickRate) => Math.min(90, clockMinute(tick, tickRate) + 1);
 const nameOf = (players, id) => players?.[id]?.name ?? `#${id}`;
 
 // Deterministic post-match analysis: facts come from events, explanations are labelled hypotheses, suggestions change one variable.
@@ -90,6 +91,11 @@ export function analyzeMatch({ events = [], stats = null, meta = null, players =
   }
   for (const save of saves) facts.push({ kind: 'fact', source: 'event', eventId: save.eventId, tick: save.tick, minute: minuteOf(save.tick, tickRate), text: `第 ${minuteOf(save.tick, tickRate)} 分钟，${save.team ? '红队' : '蓝队'}门将扑出射门 ${save.shotId ?? '未知'}。`, evidence: [save.eventId, save.shotId].filter(Boolean) });
   for (const catchEvent of catches.slice(0, 6)) facts.push({ kind: 'fact', source: 'event', eventId: catchEvent.eventId, tick: catchEvent.tick, minute: minuteOf(catchEvent.tick, tickRate), text: `第 ${minuteOf(catchEvent.tick, tickRate)} 分钟，${catchEvent.team ? '红队' : '蓝队'}门将没收射门 ${catchEvent.shotId ?? '未知'}。`, evidence: [catchEvent.eventId, catchEvent.shotId].filter(Boolean) });
+
+  const endTick = events.at(-1)?.tick ?? 0;
+  for (const p of tacticPeriods(events, endTick)) {
+    facts.push({ kind: 'fact', source: 'event', eventId: p.eventId, tick: p.fromTick, minute: minuteOf(p.fromTick, tickRate), text: `${p.team ? '红队' : '蓝队'}第 ${p.change + 1} 条临场战术在 ${matchClock(p.fromTick, tickRate)}–${matchClock(p.toTick, tickRate)} 生效。`, evidence: [p.eventId] });
+  }
 
   if (stats) {
     const row = (key) => stats[key] ?? [0, 0];

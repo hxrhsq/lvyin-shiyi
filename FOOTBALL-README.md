@@ -48,14 +48,15 @@
 | `tactics/*.json` | 可读可改的战术配置 |
 | `scenarios/*.json` | 经典场景与反事实假设包 |
 
-固定步长 `TICK_RATE = 60`，比赛时间按 tick 计算；所有统计来自结构化事件，不读取界面提示语。每场比赛带「实验身份证」：内核版本、随机种子、步长、双方阵容与战术的内容哈希、操作模式、最终比分与事件数量。
+固定步长 `TICK_RATE = 60`，比赛时间按 tick 计算；记分牌、临场战术触发、回放时间轴与赛后分析共用 `matchClock` / `clockMinute`（第 16,800 tick = 70:00）；所有统计来自结构化事件，不读取界面提示语。每场比赛带「实验身份证」：内核版本、随机种子、步长、双方阵容与战术的内容哈希、操作模式、最终比分与事件数量。
 
 ## 战术实验室、回放与 AI
 
 - 开始菜单新增「战术实验室」：选择 A / B 战术、镜像或真实阵容、场景包、起始种子与场数，可交换双方位置再跑一轮；右侧显示 28 项指标，点击任意指标可下钻到具体比赛与事件，支持「同种子重赛」与「导出实验 JSON」。零假设模式额外显示 team0 / team1 胜负、侧向差、标准误、波动范围与开球方分组。
-- 暂停或赛后出现「回放本场」：时间轴拖动、播放 / 暂停、战术俯视、只看进球 / 射门 / 扑救、精确重算校验；点击事件可查看传球链与射门位置叠加。
+- 暂停或赛后出现「回放本场」：时间轴拖动、播放 / 暂停、战术俯视、只看进球 / 射门 / 扑救、精确重算校验；点击事件可查看传球链与射门位置叠加。精确重算会重放移动、传球、射门、抢断与切人，并核对比分、全部事件与终态；练习场从布置好的起始状态重算。界面代码必须通过 `runner.action()` / `runner.switchPlayer()` 发出操作，直接调用内核的操作不会进入记录。
+- 战术只写 `style` 即生效；`team` 里写出的键优先于 `style`，没写的键沿用 `style`。临场变化的生效时段显示在赛后面板、实验室单场详情与赛后分析里。
 - 「AI 战术助手」只输出符合 Schema 的战术 JSON，校验失败即拒绝；「AI 赛后分析」输出事实（来自事件日志）/ 解释（标注推测）/ 实验建议（单变量 + 场数）三层，关键判断带事件编号，点击可跳回回放。
 - 密钥只读服务端环境变量：`FOOTBALL_AI_API_KEY`（未配置时只能校验与查看）、`FOOTBALL_AI_BASE_URL`（默认 `https://api.openai.com/v1`）、`FOOTBALL_AI_MODEL`（默认 `gpt-4o-mini`）。未配置时页面会明确显示「已拒绝」。
 
-验证：`node --test football-architecture.test.mjs football-sim.test.mjs football-iteration.test.mjs football-practice.test.mjs football-roster.test.mjs`，当前共 55 项足球测试；`node football-baseline.mjs --verify` 校验 8 组固定种子与记录逐位一致。`node football-balance.mjs [局数] [起始种子] [--a 战术.json] [--b 战术.json]` 为快速调参工具。
+验证：`npm test`，当前共 65 项足球测试；`node football-baseline.mjs --verify` 校验 8 组固定种子与记录逐位一致。`node football-balance.mjs [局数] [起始种子] [--a 战术.json] [--b 战术.json]` 为快速调参工具。
 

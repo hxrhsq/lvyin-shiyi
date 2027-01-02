@@ -5,13 +5,24 @@ export const EVENT_VERSION = 1;
 
 export const EVENT_TYPES = Object.freeze([
   'match_start', 'pass_attempt', 'pass_complete', 'interception', 'shot', 'shot_result',
-  'save', 'keeper_catch', 'goal', 'tackle', 'out_of_bounds', 'restart', 'match_end',
+  'save', 'keeper_catch', 'goal', 'tackle', 'out_of_bounds', 'restart', 'tactic_change', 'match_end',
 ]);
 
 // Restart kinds are data, not interface text.
 export const RESTART_KINDS = Object.freeze({ 进球: 'kickoff', 球门球: 'goal_kick', 角球: 'corner', 界外球: 'throw_in' });
 
 export const SHOT_OUTCOMES = Object.freeze(['goal', 'saved', 'caught', 'off_target', 'blocked', 'recovered', 'expired']);
+
+// The scoreboard shows 90 minutes while the kernel runs 360 seconds, so it advances 15 times faster.
+// Tactic triggers, scoreboard, replay and analysis must all read the minute from here.
+export const CLOCK_RATE = 15;
+const FULL_TIME_SECONDS = 90 * 60;
+export const clockSeconds = (tick, tickRate = 60) => Math.min(FULL_TIME_SECONDS, Math.floor(tick * CLOCK_RATE / tickRate));
+export const clockMinute = (tick, tickRate = 60) => Math.floor(clockSeconds(tick, tickRate) / 60);
+export function matchClock(tick, tickRate = 60) {
+  const seconds = clockSeconds(tick, tickRate);
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 const round = (v, digits = 3) => (Number.isFinite(v) ? Number(v.toFixed(digits)) : null);
 
@@ -88,6 +99,23 @@ export function filterEvents(events, { types, team, shotId } = {}) {
   return events.filter(e => (!types || types.includes(e.type)) && (team === undefined || team === null || e.team === team) && (!shotId || e.shotId === shotId));
 }
 
+// Periods during which each in-match tactic change was in force, derived from `tactic_change` events.
+// `change` is the index in the tactic's `changes` list; an open period ends at `endTick`.
+export function tacticPeriods(events, endTick) {
+  const open = new Map(), periods = [];
+  for (const e of events) {
+    if (e.type !== 'tactic_change') continue;
+    for (const [key, period] of open) if (period.team === e.team && !e.active.includes(period.change)) { period.toTick = e.tick; open.delete(key); }
+    for (const change of e.active) {
+      const key = `${e.team}:${change}`;
+      if (open.has(key)) continue;
+      const period = { team: e.team, change, fromTick: e.tick, toTick: endTick, eventId: e.eventId };
+      open.set(key, period); periods.push(period);
+    }
+  }
+  return periods;
+}
+
 // Events of one attack: walk back from a shot to the last possession reset.
 export function passChainForShot(events, shotId) {
   const index = events.findIndex(e => e.eventId === shotId);
@@ -117,7 +145,9 @@ export function opportunityQuality(shot) {
 
 export function goalMouthAngle(x, z, dir) {
   const gx = 52.5 * dir, a = Math.atan2(3.66 - z, gx - x), b = Math.atan2(-3.66 - z, gx - x);
-  return Math.abs(a - b) * 180 / Math.PI;
+  // Facing the left goal the two post directions straddle ±180°, so the raw difference is the outer angle.
+  const d = Math.abs(a - b) * 180 / Math.PI;
+  return d > 180 ? 360 - d : d;
 }
 
 // Tracks how often each team carries the ball into the 30 / 20 / 13 metre bands.
