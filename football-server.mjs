@@ -29,6 +29,8 @@ const staticFiles = new Map([
   ['/football-events.mjs', 'football-events.mjs'],
   ['/football-tactics.mjs', 'football-tactics.mjs'],
   ['/football-runner.mjs', 'football-runner.mjs'],
+  ['/football-controls.mjs', 'football-controls.mjs'],
+  ['/football-feedback.mjs', 'football-feedback.mjs'],
   ['/football-lab.mjs', 'football-lab.mjs'],
   ['/football-ai.mjs', 'football-ai.mjs'],
 ]);
